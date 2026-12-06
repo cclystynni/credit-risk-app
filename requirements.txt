@@ -1,0 +1,10 @@
+streamlit
+plotly
+flask
+flask-cors
+pandas
+numpy
+scikit-learn
+catboost
+joblib
+gunicorn

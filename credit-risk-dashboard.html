@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Risk Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  body{font-family:'Inter',system-ui,sans-serif;background:#F8F8F6;color:#0F172A}
+  .card{background:#fff;border:1px solid #E5E7EB;border-radius:16px}
+  .inp{width:100%;height:42px;border:1px solid #E5E7EB;border-radius:8px;background:#fff;padding:0 14px;font-size:15px;color:#0F172A;outline:none}
+  .inp::placeholder{color:#94A3B8}
+  .inp:focus{border-color:#0F766E;box-shadow:0 0 0 3px rgba(15,118,110,.15)}
+  select.inp{appearance:none;cursor:pointer;padding-right:36px;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23475569' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center}
+  select.inp:invalid{color:#94A3B8}
+  label.lbl{display:block;font-size:14px;color:#1E293B;margin-bottom:6px}
+  input[type=number]::-webkit-inner-spin-button{display:none}
+  .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:500}
+  .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .ok{background:#ECFDF5;color:#15803D}
+  .bad{background:#FEF2F2;color:#B91C1C}
+  .stat{background:#F8FAFC;border:1px solid #E5E7EB;border-radius:10px;padding:12px 16px}
+  .stat small{display:block;font-size:13px;color:#64748B;margin-bottom:2px}
+  .stat b{font-size:22px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="max-w-[1400px] mx-auto px-6 md:px-10 py-8">
+  <header class="pb-5 mb-8 border-b border-slate-200">
+    <h1 class="text-[30px] font-semibold tracking-tight">Credit Risk Assessment</h1>
+  </header>
+
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,3.2fr)_minmax(0,6.8fr)] items-start">
+    <!-- FORM -->
+    <section class="card p-6 md:p-7">
+      <h2 class="text-[20px] font-medium pb-3 mb-4 border-b border-slate-200">New Applicant Evaluation</h2>
+      <form id="form" class="space-y-4" novalidate>
+        <div><label class="lbl" for="name">Applicant Name</label><input id="name" class="inp" placeholder="e.g. Sarah Jenkins"></div>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label class="lbl" for="age">Age</label><input id="age" type="number" min="18" class="inp" placeholder="Years"></div>
+          <div><label class="lbl" for="income">Annual Income (USD)</label><input id="income" type="number" min="0" step="0.01" class="inp" placeholder="0.00"></div>
+          <div><label class="lbl" for="emp">Employment Length</label><input id="emp" type="number" min="0" step="0.1" class="inp" placeholder="Years"></div>
+          <div><label class="lbl" for="credit">Credit History</label><input id="credit" type="number" min="0" step="0.1" class="inp" placeholder="Years"></div>
+          <div><label class="lbl" for="home">Home Ownership</label>
+            <select id="home" class="inp" required><option value="" disabled selected hidden>Select status</option><option>Rent</option><option>Mortgage</option><option>Own</option><option>Other</option></select></div>
+          <div><label class="lbl" for="prior">Prior Default</label>
+            <select id="prior" class="inp" required><option value="" disabled selected hidden>Select</option><option value="Y">Yes</option><option value="N">No</option></select></div>
+          <div><label class="lbl" for="intent">Loan Intent</label>
+            <select id="intent" class="inp" required><option value="" disabled selected hidden>Select purpose</option><option>Education</option><option>Medical</option><option>Venture</option><option>Debt Consolidation</option><option>Personal</option><option>Home Improvement</option></select></div>
+          <div><label class="lbl" for="grade">Loan Grade</label>
+            <select id="grade" class="inp" required><option value="" disabled selected hidden>Select grade</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select></div>
+          <div><label class="lbl" for="amount">Loan Amount (USD)</label><input id="amount" type="number" min="0" step="0.01" class="inp" placeholder="0.00"></div>
+          <div><label class="lbl" for="rate">Interest Rate (%)</label><input id="rate" type="number" min="0" step="0.01" class="inp" placeholder="0.0%"></div>
+        </div>
+        <div class="flex items-center justify-between h-[42px] px-4 rounded-lg border border-slate-200 bg-[#F8F8F6] text-[15px] text-slate-500">
+          <span>Loan-to-Income Ratio:</span><span id="lti" class="font-medium text-slate-700">–</span>
+        </div>
+        <p id="err" class="hidden text-sm text-red-600"></p>
+        <button id="btn" type="submit" class="w-full h-[48px] rounded-lg bg-[#0F766E] hover:bg-[#0d6a63] text-white text-[17px] font-medium transition disabled:opacity-60">Evaluate &amp; Add to List</button>
+      </form>
+    </section>
+
+    <!-- RIGHT -->
+    <div class="space-y-6 min-w-0">
+      <section class="card p-6 grid gap-6 md:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+        <div class="md:border-r md:border-slate-200 md:pr-6">
+          <div class="flex items-start justify-between">
+            <span class="text-[15px] text-slate-500 mt-1">Latest Evaluation Result</span>
+            <span id="bGrade" class="rounded-md border border-teal-200 bg-teal-50 text-[#0F766E] px-3 py-0.5 text-sm" style="font-family:'JetBrains Mono',monospace">Grade B</span>
+          </div>
+          <div class="flex items-center justify-between gap-3 mt-4 flex-wrap">
+            <h3 id="bName" class="text-[32px] font-medium tracking-tight">Sarah Jenkins</h3>
+            <span id="bDec" class="pill ok">Approved — Low Risk</span>
+          </div>
+          <div class="flex justify-between mt-4 text-[15px] text-slate-500">
+            <span>Default Probability: <b id="bProb" class="text-slate-900 font-semibold">12.4%</b></span><span class="text-sm">Max 25.0%</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-100 mt-2 overflow-hidden"><div id="bBar" class="h-full rounded-full transition-all duration-700" style="width:12.4%;background:linear-gradient(90deg,#0F766E,#06B6D4)"></div></div>
+          <div id="shapWrap" class="mt-4 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+              <span>Key Drivers (SHAP Impact)</span>
+              <span id="shapHint">Faktor penentu prediksi model</span>
+            </div>
+            <div id="shapList" class="flex flex-wrap gap-1.5 text-xs"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="stat"><small>Requested Amount</small><b id="sAmt">$10,000</b></div>
+          <div class="stat"><small>Annual Income</small><b id="sInc">$55,000</b></div>
+          <div class="stat"><small>LTI Ratio</small><b id="sLti" class="text-[#0F766E]">18.2%</b></div>
+          <div class="stat"><small>Interest Rate</small><b id="sRate">11.0%</b></div>
+        </div>
+      </section>
+
+      <div class="grid gap-6 md:grid-cols-2">
+        <section class="card p-6"><h3 class="font-medium mb-3">Default Rate by Loan Grade (A–G)</h3><div class="h-[250px]"><canvas id="cGrade"></canvas></div></section>
+        <section class="card p-6">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="font-medium">Key Risk Factors</h3>
+            <div class="inline-flex rounded-lg border border-slate-200 bg-[#F8F8F6] p-0.5 text-xs">
+              <button id="btnGlobalRisk" type="button" class="px-2.5 py-1 rounded-md bg-white text-slate-900 font-medium shadow-sm">Global Model</button>
+              <button id="btnShapRisk" type="button" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900 disabled:opacity-40" disabled>Applicant SHAP</button>
+            </div>
+          </div>
+          <div class="h-[250px]"><canvas id="cRisk"></canvas></div></section>
+        <section class="card p-6"><h3 class="font-medium mb-3">Loan Purpose &amp; Risk Mix</h3>
+          <div class="h-[210px] flex items-center gap-6">
+            <div class="w-[160px] h-[160px] shrink-0"><canvas id="cMix"></canvas></div>
+            <ul id="mixLegend" class="flex-1 space-y-2 text-[15px]"></ul>
+          </div></section>
+        <section class="card p-6">
+          <div class="flex justify-between items-center mb-3"><h3 class="font-medium">Default Rate by Home Ownership</h3>
+            <div class="flex gap-3 text-sm text-slate-500"><span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-[#06B6D4]"></i>Share</span><span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-[#0F766E]"></i>Default</span></div></div>
+          <div class="h-[210px]"><canvas id="cHome"></canvas></div></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <section class="card mt-6 overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-7 py-5">
+      <div class="flex items-center gap-3"><h2 class="text-[20px] font-medium">Evaluated Applicants History</h2>
+        <span id="count" class="rounded-full border border-teal-200 bg-teal-50 text-[#0F766E] text-sm px-3 py-0.5">0 Applicants</span></div>
+      <div class="flex flex-wrap items-center gap-3">
+        <input id="search" type="search" placeholder="Cari nama, tujuan, atau status…" class="h-[36px] w-56 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#0F766E]">
+        <button id="exportCsv" type="button" class="h-[36px] rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition disabled:opacity-40">Export CSV</button>
+        <button id="clear" type="button" class="text-[15px] text-slate-500 hover:text-red-600 transition">Clear List</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[820px] text-[15px]">
+        <thead><tr class="bg-[#F8F8F6] text-slate-500 border-y border-slate-200">
+          <th class="text-left font-normal px-7 py-4">Applicant Name</th><th class="text-left font-normal py-4">Loan Purpose</th>
+          <th class="text-right font-normal py-4">Loan Amount</th><th class="text-right font-normal py-4">LTI Ratio</th>
+          <th class="text-center font-normal py-4">Grade</th><th class="text-right font-normal py-4 pr-16">Default Prob.</th>
+          <th class="text-right font-normal py-4 pr-7">Decision</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="hidden text-center text-slate-500 py-10">Belum ada pemohon. Isi form lalu klik “Evaluate &amp; Add to List”.</p>
+  </section>
+</div>
+
+<script>
+/* ====== KONFIGURASI ====== */
+const ENDPOINT = '/predict';
+const MAX_PROB = 25;            // batas default probability untuk "Approved"
+const LOCAL_FALLBACK = false;   // false: tampilkan error backend jika /predict gagal atau tidak tersedia
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = n => '$' + Number(n).toLocaleString('en-US', {maximumFractionDigits: 0});
+const pct = n => Number(n).toFixed(1) + '%';
+
+/* ====== STATE ====== */
+let history = [];
+let activeItem = null;
+let searchQuery = '';
+let globalRiskFactors = [
+  {feature:'Loan-to-Income Ratio', importance:26.6},
+  {feature:'Home Ownership', importance:21.0},
+  {feature:'Annual Income', importance:13.7},
+  {feature:'Loan Grade', importance:13.4},
+];
+let riskMode = 'global';
+
+/* ====== LTI otomatis ====== */
+const calcLti = () => {
+  const a = parseFloat($('amount').value), i = parseFloat($('income').value);
+  return (a >= 0 && i > 0) ? (a / i) * 100 : null;
+};
+['amount','income'].forEach(id => $(id).addEventListener('input', () => {
+  const v = calcLti(); $('lti').textContent = v === null ? '–' : pct(v);
+}));
+
+/* ====== RENDER ====== */
+function renderBanner(h) {
+  activeItem = h || null;
+  const has = !!h;
+  $('bName').textContent = has ? h.name : '—';
+  $('bGrade').textContent = has ? 'Grade ' + h.grade : 'Grade –';
+  $('bProb').textContent = has ? pct(h.prob) : '–';
+  $('bBar').style.width = has ? Math.min(h.prob, 100) + '%' : '0%';
+  $('bBar').style.background = has && !h.ok ? 'linear-gradient(90deg,#F59E0B,#DC2626)' : 'linear-gradient(90deg,#0F766E,#06B6D4)';
+  const d = $('bDec');
+  d.className = 'pill ' + (has && !h.ok ? 'bad' : 'ok');
+  d.textContent = !has ? 'Belum ada evaluasi' : h.ok ? 'Approved — Low Risk' : 'High Risk — Declined';
+  $('sAmt').textContent = has ? usd(h.amount) : '–';
+  $('sInc').textContent = has && h.income ? usd(h.income) : '–';
+  $('sLti').textContent = has ? pct(h.bannerLti ?? h.lti) : '–';
+  $('sRate').textContent = has && h.rate != null ? pct(h.rate) : '–';
+
+  const shapBtn = $('btnShapRisk');
+  const hasShap = has && Array.isArray(h.shap) && h.shap.length > 0;
+  shapBtn.disabled = !hasShap;
+  if (!hasShap && riskMode === 'shap') riskMode = 'global';
+  if (hasShap) {
+    $('shapHint').textContent = 'Kontribusi fitur untuk ' + h.name;
+    $('shapList').innerHTML = h.shap.slice(0, 4).map(f => {
+      const up = f.direction === 'increases_risk';
+      const cls = up ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      const sign = f.impact_pct > 0 ? '+' : '';
+      return `<span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium ${cls}">${up ? '↑' : '↓'} ${esc(f.feature)} (${sign}${Number(f.impact_pct).toFixed(1)}%)</span>`;
+    }).join('');
+  } else {
+    $('shapHint').textContent = has ? 'Sample data — evaluasi pemohon baru untuk SHAP' : 'Belum ada data evaluasi';
+    $('shapList').innerHTML = '';
+  }
+}
+function getFilteredHistory() {
+  const q = searchQuery.trim().toLowerCase();
+  if (!q) return history;
+  return history.filter(h => {
+    const statusText = h.ok ? 'approved low risk' : 'high risk declined';
+    return [h.name, h.purpose, h.grade, h.home, statusText].some(v => String(v || '').toLowerCase().includes(q));
+  });
+}
+function renderTable() {
+  const rows = getFilteredHistory();
+  $('rows').innerHTML = rows.map((h) => {
+    const idx = history.indexOf(h);
+    const selected = activeItem === h;
+    return `
+    <tr data-idx="${idx}" class="border-b border-slate-100 last:border-0 cursor-pointer transition ${selected ? 'bg-teal-50/50' : 'hover:bg-slate-50'}">
+      <td class="px-7 py-5 text-[17px] font-medium">${esc(h.name)}</td>
+      <td class="text-slate-500">${esc(h.purpose)}</td>
+      <td class="text-right text-[17px]">${usd(h.amount)}</td>
+      <td class="text-right text-slate-500 text-[16px]">${pct(h.lti)}</td>
+      <td class="text-center text-sm font-medium">${esc(h.grade)}</td>
+      <td class="text-right text-[17px] pr-16">${pct(h.prob)}</td>
+      <td class="text-right pr-7"><span class="pill ${h.ok ? 'ok' : 'bad'}">${h.ok ? 'Approved' : 'High Risk'}</span></td>
+    </tr>`;
+  }).join('');
+  $('count').textContent = history.length + (history.length === 1 ? ' Applicant' : ' Applicants');
+  $('exportCsv').disabled = rows.length === 0;
+  $('empty').textContent = history.length === 0
+    ? 'Belum ada pemohon. Isi form lalu klik “Evaluate & Add to List”.'
+    : 'Tidak ada pemohon yang cocok dengan pencarian.';
+  $('empty').classList.toggle('hidden', rows.length > 0);
+}
+$('rows').addEventListener('click', ev => {
+  const tr = ev.target.closest('tr[data-idx]');
+  if (!tr) return;
+  const item = history[Number(tr.dataset.idx)];
+  if (!item) return;
+  riskMode = item.shap && item.shap.length ? 'shap' : 'global';
+  renderBanner(item); renderTable(); updateRiskChart();
+});
+$('search').addEventListener('input', ev => {
+  searchQuery = ev.target.value;
+  renderTable();
+});
+$('exportCsv').addEventListener('click', () => {
+  const rows = getFilteredHistory();
+  if (!rows.length) return;
+  const csvEsc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const header = ['Applicant Name','Loan Purpose','Home Ownership','Loan Amount (USD)','Annual Income (USD)','Interest Rate (%)','LTI Ratio (%)','Grade','Default Prob (%)','Decision'];
+  const lines = [header.map(csvEsc).join(',')].concat(rows.map(h => [
+    h.name, h.purpose, h.home || '', h.amount, h.income || '', h.rate ?? '', Number(h.lti).toFixed(2), h.grade, Number(h.prob).toFixed(2), h.ok ? 'Approved' : 'High Risk'
+  ].map(csvEsc).join(',')));
+  const blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'credit-risk-history.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* ====== EVALUASI ====== */
+function localEstimate(p) {
+  const g = 'ABCDEFG'.indexOf(p.loan_grade);
+  const s = 3 + p.loan_percent_income * 0.55 + (p.loan_int_rate - 8) * 1.1 + g * 5.5
+          + (p.cb_person_default_on_file === 'Y' ? 9 : 0) - Math.min(p.cb_person_cred_hist_length, 10) * 0.3
+          - Math.min(p.person_emp_length, 10) * 0.25;
+  return {default_probability: Math.max(1, Math.min(95, s))};
+}
+async function predict(payload) {
+  try {
+    const r = await fetch(ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    if (!r.ok) {
+      const errBody = await r.json().catch(() => null);
+      throw new Error(errBody?.error || 'HTTP ' + r.status);
+    }
+    return await r.json();
+  } catch (e) {
+    if (!LOCAL_FALLBACK) throw e;
+    console.warn('Endpoint /predict tidak tersedia, memakai estimasi lokal:', e.message);
+    return localEstimate(payload);
+  }
+}
+$('form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const err = $('err'); err.classList.add('hidden');
+  const v = id => $(id).value;
+  const req = ['name','age','income','emp','credit','home','prior','intent','grade','amount','rate'];
+  if (req.some(id => v(id).trim() === '')) { err.textContent = 'Lengkapi semua field sebelum evaluasi.'; err.classList.remove('hidden'); return; }
+
+  const lti = calcLti();
+  const payload = {
+    applicant_name: v('name').trim(),
+    person_age: +v('age'), person_income: +v('income'), person_emp_length: +v('emp'),
+    cb_person_cred_hist_length: +v('credit'), person_home_ownership: v('home').toUpperCase(),
+    cb_person_default_on_file: v('prior'), loan_intent: v('intent').toUpperCase().replace(/ /g,''),
+    loan_grade: v('grade'), loan_amnt: +v('amount'), loan_int_rate: +v('rate'),
+    loan_percent_income: +lti.toFixed(2)
+  };
+  const btn = $('btn'); btn.disabled = true; btn.textContent = 'Mengevaluasi…';
+  try {
+    const res = await predict(payload);
+    let prob = res.default_probability ?? res.probability ?? res.prob;
+    if (prob == null) throw new Error('Respons tidak memuat default_probability');
+    prob = Number(prob);
+    const ok = res.decision ? /approv/i.test(res.decision) : prob <= MAX_PROB;
+    const item = {id: res.id ?? null, name: payload.applicant_name, purpose: v('intent'), home: v('home'), amount: payload.loan_amnt, income: payload.person_income,
+                  rate: payload.loan_int_rate, lti, grade: res.grade ?? payload.loan_grade, prob, ok, shap: res.shap_factors ?? null};
+    history.unshift(item);
+    if (item.shap && item.shap.length) riskMode = 'shap';
+    renderBanner(item); renderTable(); updateCharts();
+    $('form').reset(); $('lti').textContent = '–';
+  } catch (e) {
+    err.textContent = 'Gagal mengevaluasi: ' + e.message; err.classList.remove('hidden');
+  } finally { btn.disabled = false; btn.textContent = 'Evaluate & Add to List'; }
+});
+$('clear').addEventListener('click', async () => {
+  try {
+    const r = await fetch('/history', {method:'DELETE'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    history = []; searchQuery = ''; $('search').value = ''; riskMode = 'global';
+    renderBanner(null); renderTable(); updateCharts();
+  } catch (e) {
+    $('err').textContent = 'Gagal menghapus riwayat: ' + e.message;
+    $('err').classList.remove('hidden');
+  }
+});
+
+/* ====== CHARTS ====== */
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 13;
+Chart.defaults.color = '#475569';
+const TEAL = '#0F766E', CYAN = '#06B6D4', LCYAN = '#22D3EE', CORAL = '#DC2626', AMBER = '#F59E0B';
+const tip = {backgroundColor:'#0F172A', padding:10, cornerRadius:8, displayColors:false};
+const GRADES = ['A','B','C','D','E','F','G'];
+const HOMES = ['Rent','Mortgage','Own','Other'];
+const PURPOSE_COLORS = {
+  'Education': TEAL,
+  'Medical': CYAN,
+  'Venture': '#10B981',
+  'Debt Consolidation': '#FB7185',
+  'Personal': '#6366F1',
+  'Home Improvement': AMBER,
+};
+
+let gradeCounts = GRADES.map(() => 0);
+const gradeChart = new Chart($('cGrade'), {
+  type:'bar',
+  data:{labels:GRADES, datasets:[{data:GRADES.map(() => 0), borderRadius:4, borderSkipped:false, barPercentage:.85, categoryPercentage:.95,
+    backgroundColor:['#99F6E4','#5EEAD4',LCYAN,CYAN,'#14B8A6','#0D9488',TEAL]}]},
+  options:{maintainAspectRatio:false, layout:{padding:{top:22}},
+    plugins:{legend:{display:false}, tooltip:{...tip, callbacks:{label:c => `Grade ${c.label}: ${c.raw}% avg (${gradeCounts[c.dataIndex]} apps)`}}},
+    scales:{y:{display:false, beginAtZero:true, max:105}, x:{grid:{display:false}, border:{display:false}, ticks:{color:'#0F172A', font:{weight:600, size:14}}}}},
+  plugins:[{id:'lbl', afterDatasetsDraw(c){const x=c.ctx, vals=c.data.datasets[0].data; x.save(); x.fillStyle='#64748B'; x.textAlign='center';
+    c.getDatasetMeta(0).data.forEach((b,i)=>x.fillText(gradeCounts[i] ? vals[i]+'%' : '–', b.x, b.y-8)); x.restore();}}]
+});
+
+let riskRows = [];
+const riskChart = new Chart($('cRisk'), {
+  type:'bar',
+  data:{labels:[], datasets:[
+    {data:[], backgroundColor:'#F1F5F9', borderRadius:6, grouped:false, order:2, barThickness:9, hoverBackgroundColor:'#F1F5F9'},
+    {data:[], backgroundColor:[], borderRadius:6, grouped:false, order:1, barThickness:9}]},
+  options:{indexAxis:'y', maintainAspectRatio:false, layout:{padding:{top:6, bottom:4}},
+    plugins:{legend:{display:false}, tooltip:{...tip, filter:i=>i.datasetIndex===1, callbacks:{label:c=>riskRows[c.dataIndex]?.tip ?? `${c.label}: ${c.raw}%`}}},
+    scales:{x:{display:false, max:100, min:0}, y:{display:false}}},
+  plugins:[{id:'lbl', afterDatasetsDraw(c){const x=c.ctx, a=c.chartArea; x.save(); x.font='500 15px Inter'; x.textBaseline='bottom';
+    c.getDatasetMeta(1).data.forEach((b,i)=>{const row=riskRows[i]; if(!row) return;
+      x.fillStyle='#0F172A'; x.textAlign='left'; x.fillText(row.label, a.left, b.y-10);
+      x.fillStyle=row.valColor || '#64748B'; x.font='400 14px Inter'; x.textAlign='right'; x.fillText(row.rightText, a.right, b.y-10); x.font='500 15px Inter';});
+    x.restore();}}]
+});
+
+let mixCenterText = '0 Apps';
+const mixChart = new Chart($('cMix'), {
+  type:'doughnut',
+  data:{labels:[], datasets:[{data:[], backgroundColor:[], borderWidth:3, borderColor:'#fff', hoverOffset:6}]},
+  options:{maintainAspectRatio:false, cutout:'68%', plugins:{legend:{display:false}, tooltip:{...tip, callbacks:{label:c=>`${c.label}: ${c.raw}%`}}}},
+  plugins:[{id:'ctr', afterDraw(c){const {ctx,chartArea:a}=c; if(!a) return; ctx.save(); ctx.font='600 18px Inter'; ctx.fillStyle='#0F172A'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(mixCenterText, (a.left+a.right)/2, (a.top+a.bottom)/2); ctx.restore();}}]
+});
+
+const homeChart = new Chart($('cHome'), {
+  type:'bar',
+  data:{labels:HOMES, datasets:[
+    {label:'Share', data:[0,0,0,0], backgroundColor:CYAN, borderRadius:4, borderSkipped:false},
+    {label:'Default', data:[0,0,0,0], backgroundColor:TEAL, borderRadius:4, borderSkipped:false}]},
+  options:{maintainAspectRatio:false, barPercentage:.7, categoryPercentage:.5,
+    plugins:{legend:{display:false}, tooltip:{...tip, displayColors:true, callbacks:{label:c=>`${c.dataset.label}: ${c.raw}%`}}},
+    scales:{y:{display:false, beginAtZero:true, max:105}, x:{grid:{display:false}, border:{display:false}, ticks:{color:'#0F172A', font:{size:14}}}}}
+});
+
+function syncRiskToggle() {
+  const g = $('btnGlobalRisk'), s = $('btnShapRisk');
+  const activeCls = 'px-2.5 py-1 rounded-md bg-white text-slate-900 font-medium shadow-sm';
+  const idleCls = 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900 disabled:opacity-40';
+  g.className = riskMode === 'global' ? activeCls : idleCls;
+  s.className = riskMode === 'shap' ? activeCls : idleCls;
+}
+
+function updateRiskChart() {
+  syncRiskToggle();
+  if (riskMode === 'shap' && activeItem?.shap?.length) {
+    const top = activeItem.shap.slice(0, 4);
+    riskRows = top.map(f => {
+      const up = f.direction === 'increases_risk';
+      const mag = Math.min(100, Math.abs(Number(f.impact_pct)));
+      const sign = f.impact_pct > 0 ? '+' : '';
+      return {
+        label: f.feature,
+        val: +mag.toFixed(1),
+        color: up ? CORAL : TEAL,
+        valColor: up ? CORAL : TEAL,
+        rightText: `${sign}${Number(f.impact_pct).toFixed(1)}%`,
+        tip: `${f.feature}: ${sign}${Number(f.impact_pct).toFixed(1)}% (SHAP ${f.shap_value})`,
+      };
+    });
+  } else {
+    const colors = [TEAL, '#14B8A6', CYAN, LCYAN];
+    riskRows = globalRiskFactors.slice(0, 4).map((f, i) => ({
+      label: f.feature,
+      val: Number(f.importance),
+      color: colors[i % colors.length],
+      valColor: '#64748B',
+      rightText: Number(f.importance).toFixed(1) + '%',
+      tip: `${f.feature}: ${Number(f.importance).toFixed(1)}% model importance`,
+    }));
+  }
+  riskChart.data.labels = riskRows.map(r => r.label);
+  riskChart.data.datasets[0].data = riskRows.map(() => 100);
+  riskChart.data.datasets[1].data = riskRows.map(r => r.val);
+  riskChart.data.datasets[1].backgroundColor = riskRows.map(r => r.color);
+  riskChart.update();
+}
+
+function updateCharts() {
+  // 1) Default rate by grade
+  const byGrade = Object.fromEntries(GRADES.map(g => [g, []]));
+  history.forEach(h => { if (byGrade[h.grade]) byGrade[h.grade].push(Number(h.prob)); });
+  gradeCounts = GRADES.map(g => byGrade[g].length);
+  gradeChart.data.datasets[0].data = GRADES.map(g => byGrade[g].length
+    ? +(byGrade[g].reduce((a, b) => a + b, 0) / byGrade[g].length).toFixed(1)
+    : 0);
+  gradeChart.update();
+
+  // 2) Key risk factors (Global vs Applicant SHAP)
+  updateRiskChart();
+
+  // 3) Loan purpose mix
+  const total = history.length;
+  mixCenterText = total + (total === 1 ? ' App' : ' Apps');
+  if (total === 0) {
+    $('mixLegend').innerHTML = '<li class="text-slate-400 text-sm">Belum ada data pemohon.</li>';
+    mixChart.data.labels = ['Empty'];
+    mixChart.data.datasets[0].data = [100];
+    mixChart.data.datasets[0].backgroundColor = ['#F1F5F9'];
+  } else {
+    const counts = {};
+    history.forEach(h => { counts[h.purpose] = (counts[h.purpose] || 0) + 1; });
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const mixRows = entries.map(([name, cnt]) => [name, +((cnt / total) * 100).toFixed(1), PURPOSE_COLORS[name] || '#64748B', cnt]);
+    $('mixLegend').innerHTML = mixRows.map(m =>
+      `<li class="flex items-center gap-3"><i class="w-3 h-3 rounded-full" style="background:${m[2]}"></i><span class="text-slate-900 flex-1">${esc(m[0])}</span><span class="text-slate-500">${m[1]}% (${m[3]})</span></li>`
+    ).join('');
+    mixChart.data.labels = mixRows.map(m => m[0]);
+    mixChart.data.datasets[0].data = mixRows.map(m => m[1]);
+    mixChart.data.datasets[0].backgroundColor = mixRows.map(m => m[2]);
+  }
+  mixChart.update();
+
+  // 4) Default rate by home ownership
+  const byHome = Object.fromEntries(HOMES.map(h => [h, []]));
+  history.forEach(h => { if (byHome[h.home]) byHome[h.home].push(Number(h.prob)); });
+  homeChart.data.datasets[0].data = HOMES.map(k => total ? +((byHome[k].length / total) * 100).toFixed(1) : 0);
+  homeChart.data.datasets[1].data = HOMES.map(k => byHome[k].length
+    ? +(byHome[k].reduce((a, b) => a + b, 0) / byHome[k].length).toFixed(1)
+    : 0);
+  homeChart.update();
+}
+
+$('btnGlobalRisk').addEventListener('click', () => { riskMode = 'global'; updateRiskChart(); });
+$('btnShapRisk').addEventListener('click', () => { if (activeItem?.shap?.length) { riskMode = 'shap'; updateRiskChart(); } });
+
+async function loadInsights() {
+  try {
+    const r = await fetch('/insights');
+    if (!r.ok) return;
+    const data = await r.json();
+    if (Array.isArray(data.global_risk_factors) && data.global_risk_factors.length) {
+      globalRiskFactors = data.global_risk_factors;
+      updateRiskChart();
+    }
+  } catch (e) {
+    console.warn('Gagal memuat /insights:', e.message);
+  }
+}
+
+async function loadHistory() {
+  try {
+    const r = await fetch('/history');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    history = Array.isArray(data.items) ? data.items : [];
+  } catch (e) {
+    console.warn('Gagal memuat /history:', e.message);
+    history = [];
+  }
+  const first = history[0] || null;
+  riskMode = first?.shap?.length ? 'shap' : 'global';
+  renderBanner(first); renderTable(); updateCharts();
+}
+
+loadInsights();
+loadHistory();
+</script>
+</body>
+</html>
